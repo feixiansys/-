@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="background">#FFFBFE</color>
+    <color name="text">#1C1B1F</color>
+    <color name="secondary_text">#625B71</color>
+    <color name="divider">#E7E0EC</color>
+    <color name="accent">#6750A4</color>
+    <color name="on_accent">#FFFFFF</color>
+    <color name="ripple">#33000000</color>
+</resources>

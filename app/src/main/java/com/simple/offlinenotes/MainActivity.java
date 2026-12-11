@@ -1,0 +1,240 @@
+package com.simple.offlinenotes;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.Intent;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.ColorDrawable;
+import android.os.Bundle;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.WindowInsets;
+import android.widget.BaseAdapter;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.ListView;
+import android.widget.TextView;
+
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.List;
+import java.util.Locale;
+
+public final class MainActivity extends Activity {
+    private final List<NoteStore.Note> notes = new ArrayList<>();
+    private NoteStore store;
+    private NotesAdapter adapter;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        store = new NoteStore(this);
+
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackgroundColor(getColor(R.color.background));
+        applySystemBars(root);
+
+        TextView heading = new TextView(this);
+        heading.setText("笔记");
+        heading.setTextSize(30);
+        heading.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        heading.setTextColor(getColor(R.color.text));
+        heading.setPadding(dp(24), dp(20), dp(24), dp(12));
+        root.addView(heading, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        FrameLayout body = new FrameLayout(this);
+        root.addView(body, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
+
+        ListView listView = new ListView(this);
+        listView.setBackgroundColor(Color.TRANSPARENT);
+        listView.setDivider(new ColorDrawable(getColor(R.color.divider)));
+        listView.setDividerHeight(dp(1));
+        listView.setClipToPadding(false);
+        adapter = new NotesAdapter();
+        listView.setAdapter(adapter);
+        listView.setOnItemClickListener((parent, view, position, id) -> showNoteActions(notes.get(position)));
+
+        TextView emptyView = new TextView(this);
+        emptyView.setText("还没有笔记\n点击下方 + 新增");
+        emptyView.setTextSize(16);
+        emptyView.setTextColor(getColor(R.color.secondary_text));
+        emptyView.setGravity(Gravity.CENTER);
+        emptyView.setLineSpacing(0, 1.4f);
+
+        body.addView(listView, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        body.addView(emptyView, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        listView.setEmptyView(emptyView);
+
+        TextView addButton = new TextView(this);
+        addButton.setText("+");
+        addButton.setTextSize(38);
+        addButton.setTextColor(getColor(R.color.on_accent));
+        addButton.setGravity(Gravity.CENTER);
+        addButton.setContentDescription("新增笔记");
+        addButton.setBackgroundResource(R.drawable.add_button_background);
+        addButton.setElevation(dp(6));
+        addButton.setClickable(true);
+        addButton.setFocusable(true);
+        addButton.setOnClickListener(view -> openEditor(null));
+        LinearLayout.LayoutParams addParams = new LinearLayout.LayoutParams(dp(64), dp(64));
+        addParams.gravity = Gravity.CENTER_HORIZONTAL;
+        addParams.topMargin = dp(12);
+        addParams.bottomMargin = dp(20);
+        root.addView(addButton, addParams);
+
+        setContentView(root);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        notes.clear();
+        notes.addAll(store.getAll());
+        adapter.notifyDataSetChanged();
+    }
+
+    @Override
+    protected void onDestroy() {
+        store.close();
+        super.onDestroy();
+    }
+
+    private void showNoteActions(NoteStore.Note note) {
+        new AlertDialog.Builder(this)
+                .setTitle(note.title())
+                .setItems(new String[]{"修改", "删除"}, (dialog, which) -> {
+                    if (which == 0) {
+                        openEditor(note);
+                    } else {
+                        confirmDelete(note);
+                    }
+                })
+                .show();
+    }
+
+    private void confirmDelete(NoteStore.Note note) {
+        new AlertDialog.Builder(this)
+                .setTitle("删除这篇笔记？")
+                .setMessage("删除后无法恢复。")
+                .setNegativeButton("取消", null)
+                .setPositiveButton("删除", (dialog, which) -> {
+                    store.delete(note.id);
+                    reloadNotes();
+                })
+                .show();
+    }
+
+    private void reloadNotes() {
+        notes.clear();
+        notes.addAll(store.getAll());
+        adapter.notifyDataSetChanged();
+    }
+
+    private void openEditor(NoteStore.Note note) {
+        Intent intent = new Intent(this, EditorActivity.class);
+        if (note != null) {
+            intent.putExtra(EditorActivity.EXTRA_NOTE_ID, note.id);
+            intent.putExtra(EditorActivity.EXTRA_NOTE_CONTENT, note.content);
+        }
+        startActivity(intent);
+    }
+
+    private void applySystemBars(View view) {
+        view.setOnApplyWindowInsetsListener((v, insets) -> {
+            v.setPadding(
+                    insets.getSystemWindowInsetLeft(),
+                    insets.getSystemWindowInsetTop(),
+                    insets.getSystemWindowInsetRight(),
+                    insets.getSystemWindowInsetBottom());
+            return insets;
+        });
+    }
+
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+
+    private final class NotesAdapter extends BaseAdapter {
+        private final SimpleDateFormat dateFormat =
+                new SimpleDateFormat("yyyy年M月d日 HH:mm", Locale.getDefault());
+
+        @Override
+        public int getCount() {
+            return notes.size();
+        }
+
+        @Override
+        public NoteStore.Note getItem(int position) {
+            return notes.get(position);
+        }
+
+        @Override
+        public long getItemId(int position) {
+            return notes.get(position).id;
+        }
+
+        @Override
+        public boolean hasStableIds() {
+            return true;
+        }
+
+        @Override
+        public View getView(int position, View convertView, ViewGroup parent) {
+            ViewHolder holder;
+            if (convertView == null) {
+                LinearLayout row = new LinearLayout(MainActivity.this);
+                row.setOrientation(LinearLayout.VERTICAL);
+                row.setGravity(Gravity.CENTER_VERTICAL);
+                row.setMinimumHeight(dp(80));
+                row.setPadding(dp(20), dp(14), dp(20), dp(14));
+
+                TextView title = new TextView(MainActivity.this);
+                title.setTextSize(18);
+                title.setTextColor(getColor(R.color.text));
+                title.setSingleLine(true);
+                title.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                title.setIncludeFontPadding(false);
+                row.addView(title, new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+                TextView time = new TextView(MainActivity.this);
+                time.setTextSize(13);
+                time.setTextColor(getColor(R.color.secondary_text));
+                time.setIncludeFontPadding(false);
+                LinearLayout.LayoutParams timeParams = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                timeParams.topMargin = dp(8);
+                row.addView(time, timeParams);
+
+                holder = new ViewHolder(title, time);
+                row.setTag(holder);
+                convertView = row;
+            } else {
+                holder = (ViewHolder) convertView.getTag();
+            }
+
+            NoteStore.Note note = getItem(position);
+            holder.title.setText(note.title());
+            holder.time.setText(dateFormat.format(new Date(note.updatedAt)));
+            return convertView;
+        }
+    }
+
+    private static final class ViewHolder {
+        final TextView title;
+        final TextView time;
+
+        ViewHolder(TextView title, TextView time) {
+            this.title = title;
+            this.time = time;
+        }
+    }
+}
