@@ -10,8 +10,29 @@ android {
         applicationId 'com.simple.offlinenotes'
         minSdk 26
         targetSdk 35
-        versionCode 1
-        versionName '1.0'
+        versionCode 3
+        versionName '1.2'
+    }
+
+    signingConfigs {
+        release {
+            def keyProps = new Properties()
+            file('../signing/keystore.properties').withInputStream { keyProps.load(it) }
+            storeFile file('../signing/' + keyProps['storeFile'])
+            storePassword keyProps['storePassword']
+            keyAlias keyProps['keyAlias']
+            keyPassword keyProps['keyPassword']
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+        debug {
+            signingConfig signingConfigs.release
+        }
     }
 }
 

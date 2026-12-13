@@ -62,9 +62,13 @@ final class NoteStore extends SQLiteOpenHelper {
     }
 
     void insert(String content) {
+        insert(content, System.currentTimeMillis());
+    }
+
+    void insert(String content, long updatedAt) {
         ContentValues values = new ContentValues();
         values.put("content", content);
-        values.put("updated_at", System.currentTimeMillis());
+        values.put("updated_at", updatedAt);
         getWritableDatabase().insertOrThrow("notes", null, values);
     }
 

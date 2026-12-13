@@ -6,7 +6,9 @@ import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
+import android.net.Uri;
 import android.os.Bundle;
+import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -16,7 +18,15 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.TextView;
+import android.widget.Toast;
 
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
@@ -24,6 +34,9 @@ import java.util.List;
 import java.util.Locale;
 
 public final class MainActivity extends Activity {
+    private static final int REQUEST_EXPORT = 1;
+    private static final int REQUEST_IMPORT = 2;
+
     private final List<NoteStore.Note> notes = new ArrayList<>();
     private NoteStore store;
     private NotesAdapter adapter;
@@ -38,13 +51,36 @@ public final class MainActivity extends Activity {
         root.setBackgroundColor(getColor(R.color.background));
         applySystemBars(root);
 
+        LinearLayout header = new LinearLayout(this);
+        header.setOrientation(LinearLayout.HORIZONTAL);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        header.setPadding(dp(24), dp(20), dp(10), dp(12));
+
         TextView heading = new TextView(this);
         heading.setText("笔记");
         heading.setTextSize(30);
         heading.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         heading.setTextColor(getColor(R.color.text));
-        heading.setPadding(dp(24), dp(20), dp(24), dp(12));
-        root.addView(heading, new LinearLayout.LayoutParams(
+        header.addView(heading, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+
+        TextView moreButton = new TextView(this);
+        moreButton.setText("⋮");
+        moreButton.setTextSize(26);
+        moreButton.setTextColor(getColor(R.color.secondary_text));
+        moreButton.setGravity(Gravity.CENTER);
+        moreButton.setContentDescription("导入导出");
+        moreButton.setPadding(dp(12), 0, dp(12), 0);
+        moreButton.setClickable(true);
+        moreButton.setFocusable(true);
+        TypedValue ripple = new TypedValue();
+        getTheme().resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, ripple, true);
+        moreButton.setBackgroundResource(ripple.resourceId);
+        moreButton.setOnClickListener(view -> showDataMenu());
+        header.addView(moreButton, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        root.addView(header, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         FrameLayout body = new FrameLayout(this);
@@ -58,7 +94,7 @@ public final class MainActivity extends Activity {
         listView.setClipToPadding(false);
         adapter = new NotesAdapter();
         listView.setAdapter(adapter);
-        listView.setOnItemClickListener((parent, view, position, id) -> openEditor(notes.get(position)));
+        listView.setOnItemClickListener((parent, view, position, id) -> openReader(notes.get(position)));
         listView.setOnItemLongClickListener((parent, view, position, id) -> {
             showNoteActions(notes.get(position));
             return true;
@@ -138,6 +174,118 @@ public final class MainActivity extends Activity {
         notes.clear();
         notes.addAll(store.getAll());
         adapter.notifyDataSetChanged();
+    }
+
+    private void showDataMenu() {
+        new AlertDialog.Builder(this)
+                .setTitle("数据")
+                .setItems(new String[]{"导出数据", "导入数据"}, (dialog, which) -> {
+                    if (which == 0) {
+                        startExport();
+                    } else {
+                        startImport();
+                    }
+                })
+                .show();
+    }
+
+    private void startExport() {
+        String name = "笔记备份-" +
+                new SimpleDateFormat("yyyyMMdd-HHmm", Locale.getDefault()).format(new Date()) +
+                ".json";
+        Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("application/json");
+        intent.putExtra(Intent.EXTRA_TITLE, name);
+        startActivityForResult(intent, REQUEST_EXPORT);
+    }
+
+    private void startImport() {
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("*/*");
+        startActivityForResult(intent, REQUEST_IMPORT);
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (resultCode != RESULT_OK || data == null || data.getData() == null) {
+            return;
+        }
+        Uri uri = data.getData();
+        if (requestCode == REQUEST_EXPORT) {
+            exportTo(uri);
+        } else if (requestCode == REQUEST_IMPORT) {
+            importFrom(uri);
+        }
+    }
+
+    private void exportTo(Uri uri) {
+        List<NoteStore.Note> all = store.getAll();
+        try {
+            JSONArray array = new JSONArray();
+            for (NoteStore.Note note : all) {
+                JSONObject item = new JSONObject();
+                item.put("content", note.content);
+                item.put("updated_at", note.updatedAt);
+                array.put(item);
+            }
+            JSONObject root = new JSONObject();
+            root.put("version", 1);
+            root.put("notes", array);
+
+            try (OutputStream out = getContentResolver().openOutputStream(uri, "wt")) {
+                if (out == null) {
+                    throw new IllegalStateException("无法写入");
+                }
+                out.write(root.toString(2).getBytes(StandardCharsets.UTF_8));
+            }
+            Toast.makeText(this, "已导出 " + all.size() + " 条笔记", Toast.LENGTH_LONG).show();
+        } catch (Exception e) {
+            Toast.makeText(this, "导出失败，请换个位置再试", Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void importFrom(Uri uri) {
+        try (InputStream in = getContentResolver().openInputStream(uri)) {
+            if (in == null) {
+                throw new IllegalStateException("无法读取");
+            }
+            ByteArrayOutputStream buffer = new ByteArrayOutputStream();
+            byte[] chunk = new byte[8192];
+            int read;
+            while ((read = in.read(chunk)) != -1) {
+                buffer.write(chunk, 0, read);
+            }
+            JSONObject root = new JSONObject(new String(buffer.toByteArray(), StandardCharsets.UTF_8));
+            JSONArray array = root.getJSONArray("notes");
+            int count = 0;
+            for (int i = 0; i < array.length(); i++) {
+                JSONObject item = array.optJSONObject(i);
+                if (item == null) {
+                    continue;
+                }
+                String content = item.optString("content", "").trim();
+                if (content.isEmpty()) {
+                    continue;
+                }
+                store.insert(content, item.optLong("updated_at", System.currentTimeMillis()));
+                count++;
+            }
+            reloadNotes();
+            Toast.makeText(this, "已导入 " + count + " 条笔记", Toast.LENGTH_LONG).show();
+        } catch (Exception e) {
+            Toast.makeText(this, "导入失败，请确认选择了备份文件", Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void openReader(NoteStore.Note note) {
+        Intent intent = new Intent(this, ReadActivity.class);
+        intent.putExtra(ReadActivity.EXTRA_NOTE_ID, note.id);
+        intent.putExtra(ReadActivity.EXTRA_NOTE_CONTENT, note.content);
+        intent.putExtra(ReadActivity.EXTRA_NOTE_TIME, note.updatedAt);
+        startActivity(intent);
     }
 
     private void openEditor(NoteStore.Note note) {
