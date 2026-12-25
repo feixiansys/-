@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="paper">#F6EFDF</color>
+    <color name="ink">#2F2B26</color>
+    <color name="ink_muted">#7D7466</color>
+    <color name="divider">#E0D5C0</color>
+    <color name="accent">#9A2B2B</color>
+
+    <color name="night_bg">#14161A</color>
+    <color name="night_ink">#C6C2B8</color>
+    <color name="night_ink_muted">#8D8779</color>
+    <color name="night_divider">#2C3038</color>
+    <color name="night_accent">#CF8F8F</color>
+</resources>

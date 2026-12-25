@@ -12,6 +12,7 @@
   },{passive:true});
   window.__apply=function(fs,night){
     document.documentElement.style.setProperty('--fs',fs+'px');
+    document.documentElement.style.backgroundColor=night?'#14161a':'#f6efdf';
     document.body.classList.toggle('night',!!night);
   };
   window.__goto=function(p){

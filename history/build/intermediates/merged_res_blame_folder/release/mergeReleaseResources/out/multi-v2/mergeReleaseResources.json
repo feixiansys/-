@@ -1,0 +1,62 @@
+{
+    "logs": [
+        {
+            "outputFile": "com.simple.history-release-4:/values_values.arsc.flat",
+            "map": [
+                {
+                    "source": "/workspace/history/src/main/res/values/strings.xml",
+                    "from": {
+                        "startLines": "2,3",
+                        "startColumns": "4,4",
+                        "startOffsets": "55,97",
+                        "endColumns": "41,48",
+                        "endOffsets": "92,141"
+                    },
+                    "to": {
+                        "startLines": "12,13",
+                        "startColumns": "4,4",
+                        "startOffsets": "492,534",
+                        "endColumns": "41,48",
+                        "endOffsets": "529,578"
+                    }
+                },
+                {
+                    "source": "/workspace/history/src/main/res/values/colors.xml",
+                    "from": {
+                        "startLines": "6,5,3,4,12,8,11,9,10,2",
+                        "startColumns": "4,4,4,4,4,4,4,4,4,4",
+                        "startOffsets": "219,177,95,133,446,261,398,304,348,55",
+                        "endColumns": "40,41,37,43,46,42,47,43,49,39",
+                        "endOffsets": "255,214,128,172,488,299,441,343,393,90"
+                    },
+                    "to": {
+                        "startLines": "2,3,4,5,6,7,8,9,10,11",
+                        "startColumns": "4,4,4,4,4,4,4,4,4,4",
+                        "startOffsets": "55,96,138,176,220,267,310,358,402,452",
+                        "endColumns": "40,41,37,43,46,42,47,43,49,39",
+                        "endOffsets": "91,133,171,215,262,305,353,397,447,487"
+                    }
+                },
+                {
+                    "source": "/workspace/history/src/main/res/values/themes.xml",
+                    "from": {
+                        "startLines": "2",
+                        "startColumns": "4",
+                        "startOffsets": "55",
+                        "endLines": "9",
+                        "endColumns": "12",
+                        "endOffsets": "540"
+                    },
+                    "to": {
+                        "startLines": "14",
+                        "startColumns": "4",
+                        "startOffsets": "583",
+                        "endLines": "21",
+                        "endColumns": "12",
+                        "endOffsets": "1068"
+                    }
+                }
+            ]
+        }
+    ]
+}

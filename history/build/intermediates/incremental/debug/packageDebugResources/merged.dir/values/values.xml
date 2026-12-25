@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="accent">#9A2B2B</color>
+    <color name="divider">#E0D5C0</color>
+    <color name="ink">#2F2B26</color>
+    <color name="ink_muted">#7D7466</color>
+    <color name="night_accent">#CF8F8F</color>
+    <color name="night_bg">#14161A</color>
+    <color name="night_divider">#2C3038</color>
+    <color name="night_ink">#C6C2B8</color>
+    <color name="night_ink_muted">#8D8779</color>
+    <color name="paper">#F6EFDF</color>
+    <string name="app_name">二十四史</string>
+    <string name="subtitle">离线全本 · 段译优先</string>
+    <style name="Theme.History" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/paper</item>
+        <item name="android:colorAccent">@color/accent</item>
+        <item name="android:statusBarColor">@color/paper</item>
+        <item name="android:navigationBarColor">@color/paper</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
+</resources>

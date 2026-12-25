@@ -1,0 +1,7 @@
+com.simple.history-pngs-0 /workspace/history/build/generated/res/pngs/debug
+com.simple.history-resValues-1 /workspace/history/build/generated/res/resValues/debug
+com.simple.history-packageDebugResources-2 /workspace/history/build/intermediates/incremental/debug/packageDebugResources/merged.dir
+com.simple.history-packageDebugResources-3 /workspace/history/build/intermediates/incremental/debug/packageDebugResources/stripped.dir
+com.simple.history-debug-4 /workspace/history/build/intermediates/merged_res/debug/mergeDebugResources
+com.simple.history-debug-5 /workspace/history/src/debug/res
+com.simple.history-main-6 /workspace/history/src/main/res

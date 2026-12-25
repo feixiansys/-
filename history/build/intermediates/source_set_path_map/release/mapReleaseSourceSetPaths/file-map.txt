@@ -1,0 +1,7 @@
+com.simple.history-pngs-0 /workspace/history/build/generated/res/pngs/release
+com.simple.history-resValues-1 /workspace/history/build/generated/res/resValues/release
+com.simple.history-packageReleaseResources-2 /workspace/history/build/intermediates/incremental/release/packageReleaseResources/merged.dir
+com.simple.history-packageReleaseResources-3 /workspace/history/build/intermediates/incremental/release/packageReleaseResources/stripped.dir
+com.simple.history-release-4 /workspace/history/build/intermediates/merged_res/release/mergeReleaseResources
+com.simple.history-main-5 /workspace/history/src/main/res
+com.simple.history-release-6 /workspace/history/src/release/res

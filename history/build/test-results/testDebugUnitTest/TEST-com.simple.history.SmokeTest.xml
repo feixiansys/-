@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.simple.history.SmokeTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-25T12:44:27.071Z" hostname="all-in-one-94-vci-lflmp" time="6.016">
+  <properties/>
+  <testcase name="mainListsTwentyFourBooks" classname="com.simple.history.SmokeTest" time="5.234"/>
+  <testcase name="readerNavigationNightAndFontWork" classname="com.simple.history.SmokeTest" time="0.236"/>
+  <testcase name="bookScreenShowsSectionsAndChapters" classname="com.simple.history.SmokeTest" time="0.148"/>
+  <testcase name="bookDetailMatchesManifest" classname="com.simple.history.SmokeTest" time="0.043"/>
+  <testcase name="readerOpensChapterAndKeepsLastRead" classname="com.simple.history.SmokeTest" time="0.201"/>
+  <testcase name="readerFirstChapterDisablesPrev" classname="com.simple.history.SmokeTest" time="0.154"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -9,6 +9,8 @@ article h1{font-size:1.3em;line-height:1.6;text-align:center;letter-spacing:1px;
 article h2{font-size:1.1em;text-align:center;margin:1.4em 0 .8em;font-weight:700}
 article p{margin:0 0 .75em;text-indent:2em;text-justify:inter-ideograph}
 article p + p{margin-top:.1em}
+article p.tr{color:#8a6f4e}
 article table{border-collapse:collapse;width:100%;font-size:.85em;margin:1em 0}
 article td,article th{border:1px solid var(--line);padding:4px 6px}
 body.night{--bg:#14161a;--fg:#c6c2b8;--muted:#8d8779;--line:#2c3038;--accent:#cf8f8f}
+body.night article p.tr{color:#9b8a70}

@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """把 hunterhug/china-history 的 HTML 转成 App 内置的离线内容包。
 
+每章优先取「段译」（原文+译文逐段对照），没有段译则取「原文」。
 用法: python3 tools/build_content.py <仓库目录> <输出 assets 目录>
-生成: books.json、books/<id>.json、p/<id>/<章节>_{o,b}.html、css/reader.css、js/reader.js
+生成: books.json、books/<id>.json、p/<id>/<章节>.html、css/reader.css、js/reader.js
 """
 import html as htmllib
 import json
@@ -95,6 +96,8 @@ def clean_chapter(src):
     content = re.sub(r"<a\b[^>]*>", "", content)
     content = content.replace("</a>", "")
     content = re.sub(r"<script.*?</script>", "", content, flags=re.S)
+    # 段译里译文段落用内联颜色标记，换成 class，便于夜间模式统一控制
+    content = re.sub(r"""style=["']color:\s*#967d63;?["']""", 'class="tr"', content)
     content = content.strip()
     if not content.startswith("<h1"):
         return None
@@ -129,9 +132,11 @@ article h1{font-size:1.3em;line-height:1.6;text-align:center;letter-spacing:1px;
 article h2{font-size:1.1em;text-align:center;margin:1.4em 0 .8em;font-weight:700}
 article p{margin:0 0 .75em;text-indent:2em;text-justify:inter-ideograph}
 article p + p{margin-top:.1em}
+article p.tr{color:#8a6f4e}
 article table{border-collapse:collapse;width:100%;font-size:.85em;margin:1em 0}
 article td,article th{border:1px solid var(--line);padding:4px 6px}
 body.night{--bg:#14161a;--fg:#c6c2b8;--muted:#8d8779;--line:#2c3038;--accent:#cf8f8f}
+body.night article p.tr{color:#9b8a70}
 """
 
 READER_JS = """(function(){
@@ -148,6 +153,7 @@ READER_JS = """(function(){
   },{passive:true});
   window.__apply=function(fs,night){
     document.documentElement.style.setProperty('--fs',fs+'px');
+    document.documentElement.style.backgroundColor=night?'#14161a':'#f6efdf';
     document.body.classList.toggle('night',!!night);
   };
   window.__goto=function(p){
@@ -174,62 +180,43 @@ def main():
     for idx, title in enumerate(BOOK_ORDER, 1):
         bid = "b%02d" % idx
         book_dir = os.path.join(src_root, title)
-        alt_dir = os.path.join(src_root, title + "-白话")
         if not os.path.isdir(book_dir):
             print("跳过（缺目录）:", title)
             continue
         meta, sections = parse_index(book_dir)
         os.makedirs(os.path.join(out_root, "p", bid), exist_ok=True)
 
-        # 白话目录按 (小节, 章节) 建索引
-        alt_map = {}
-        if os.path.isdir(alt_dir):
-            _, alt_sections = parse_index(alt_dir)
-            for sec in alt_sections:
-                for ch in sec["chapters"]:
-                    path = ch["links"].get("白话") or ch["links"].get("译文")
-                    if path:
-                        alt_map[(sec["title"], ch["title"])] = os.path.join(alt_dir, path)
-                        alt_map[(None, ch["title"])] = os.path.join(alt_dir, path)
-
         out_sections = []
         seq = 0
         missing = 0
+        n_duanyi = 0
         for sec in sections:
             out_chapters = []
             for ch in sec["chapters"]:
-                orig_rel = ch["links"].get("原文")
-                bai_rel = ch["links"].get("译文") or ch["links"].get("白话")
-                orig_path = os.path.join(book_dir, orig_rel) if orig_rel else None
-                bai_path = os.path.join(book_dir, bai_rel) if bai_rel else None
-                if bai_path is None:
-                    bai_path = alt_map.get((sec["title"], ch["title"])) or alt_map.get((None, ch["title"]))
-                if orig_path is None:
-                    # 极少数书目录只挂了白话
-                    orig_path = bai_path
-                    bai_path = None
-                if not orig_path or not os.path.isfile(orig_path):
+                # 优先段译（原文+译文逐段对照），没有就只取原文
+                rel = ch["links"].get("段译") or ch["links"].get("原文")
+                if not rel:
                     missing += 1
                     continue
-                content = clean_chapter(read(orig_path))
+                path = os.path.join(book_dir, rel)
+                if not os.path.isfile(path):
+                    missing += 1
+                    continue
+                content = clean_chapter(read(path))
                 if not content:
                     missing += 1
                     continue
+                rest = re.sub(r"<h1.*?</h1>", "", content, flags=re.S)
+                if not re.sub(r"\s+", "", TAG_RE.sub("", rest)):
+                    content += '<p class="tr">（此篇原书为表格，开源文本未收录）</p>'
                 seq += 1
-                stem = "%04d" % seq
-                orig_out = "p/%s/%s_o.html" % (bid, stem)
-                with open(os.path.join(out_root, orig_out), "w", encoding="utf-8") as f:
+                if "段译" in ch["links"]:
+                    n_duanyi += 1
+                out_path = "p/%s/%04d.html" % (bid, seq)
+                with open(os.path.join(out_root, out_path), "w", encoding="utf-8") as f:
                     f.write(PAGE_TMPL.format(title=htmllib.escape("%s·%s" % (title, ch["title"])),
                                              content=content))
-                bai_out = None
-                if bai_path and os.path.isfile(bai_path):
-                    bai_content = clean_chapter(read(bai_path))
-                    if bai_content:
-                        bai_out = "p/%s/%s_b.html" % (bid, stem)
-                        with open(os.path.join(out_root, bai_out), "w", encoding="utf-8") as f:
-                            f.write(PAGE_TMPL.format(title=htmllib.escape("%s·%s·白话" % (title, ch["title"])),
-                                                     content=bai_content))
-                out_chapters.append({"t": ch["title"], "o": orig_out, "b": bai_out})
+                out_chapters.append({"t": ch["title"], "p": out_path})
             if out_chapters:
                 out_sections.append({"title": sec["title"], "chapters": out_chapters})
 
@@ -244,8 +231,7 @@ def main():
             json.dump(book, f, ensure_ascii=False, separators=(",", ":"))
         books.append({"id": bid, "title": title, "author": author, "intro": intro})
         nchap = sum(len(s["chapters"]) for s in out_sections)
-        nbai = sum(1 for s in out_sections for c in s["chapters"] if c["b"])
-        print("%-3s %-6s 章节 %4d  白话 %4d  缺失 %d" % (bid, title, nchap, nbai, missing))
+        print("%-3s %-6s 章节 %4d  段译 %4d  缺失 %d" % (bid, title, nchap, n_duanyi, missing))
 
     with open(os.path.join(out_root, "books.json"), "w", encoding="utf-8") as f:
         json.dump({"books": books}, f, ensure_ascii=False, separators=(",", ":"))
